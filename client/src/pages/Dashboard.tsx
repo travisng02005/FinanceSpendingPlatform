@@ -11,6 +11,7 @@ import { BudgetList } from "../components/BudgetList";
 import { AnomalyList } from "../components/AnomalyList";
 import { Recommendations } from "../components/Recommendations";
 import { TransactionTable } from "../components/TransactionTable";
+import { ImportCsvButton } from "../components/ImportCsvButton";
 
 // null = failed to load (ML service down), undefined = still loading
 type Maybe<T> = T | null | undefined;
@@ -30,7 +31,8 @@ export default function Dashboard() {
   const load = useCallback(() => {
     api.transactions(500).then((all) => {
       setTransactions(all.slice(0, 25));
-      setMonthTx(all.filter((t) => t.date.startsWith(currentMonth())));
+      // Money sent to people (Zelle, Venmo, ...) stays in the table but isn't counted as spending.
+      setMonthTx(all.filter((t) => t.date.startsWith(currentMonth()) && t.category !== "Transfers"));
     });
     api.budgets().then(setBudgets);
     settle(api.patterns(), setPatterns);
@@ -112,7 +114,12 @@ export default function Dashboard() {
           )}
         </Panel>
 
-        <Panel title="Recent transactions" className="span-8">
+        <Panel
+          title="Recent transactions"
+          subtitle="Import a Chase or Capital One CSV export"
+          className="span-8"
+          action={<ImportCsvButton onImported={load} />}
+        >
           <TransactionTable
             items={transactions}
             onAdd={async (t) => { await api.addTransaction(t); load(); }}

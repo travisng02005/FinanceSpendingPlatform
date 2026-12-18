@@ -40,5 +40,5 @@ CREATE TABLE IF NOT EXISTS budgets (
 
 INSERT INTO categories (name) VALUES
   ('Groceries'), ('Dining'), ('Transport'), ('Housing'), ('Utilities'),
-  ('Entertainment'), ('Shopping'), ('Health'), ('Travel'), ('Subscriptions')
+  ('Entertainment'), ('Shopping'), ('Health'), ('Travel'), ('Subscriptions'), ('Transfers')
 ON CONFLICT (name) DO NOTHING;

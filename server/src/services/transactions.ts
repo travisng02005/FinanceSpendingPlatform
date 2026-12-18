@@ -1,5 +1,6 @@
 import { db } from "../db/index.js";
 import type { MlTransaction } from "./mlClient.js";
+import { TRANSFER_CATEGORY } from "./bankCsv.js";
 
 export async function getUserTransactions(userId: number): Promise<MlTransaction[]> {
   const { rows } = await db().query(
@@ -15,4 +16,9 @@ export async function getUserTransactions(userId: number): Promise<MlTransaction
     amount: Number(r.amount),
     category: r.category,
   }));
+}
+
+/** Transactions that count as spending for analytics: everything except money sent to people. */
+export async function getSpendingTransactions(userId: number): Promise<MlTransaction[]> {
+  return (await getUserTransactions(userId)).filter((t) => t.category !== TRANSFER_CATEGORY);
 }

@@ -17,6 +17,13 @@ export interface Forecast {
   forecast: { month: string; predicted: number; lower: number; upper: number }[];
 }
 export interface Anomaly { id: number; date: string; merchant: string; category: string; amount: number; typical_amount: number; score: number; reason: string }
+export interface ImportResult {
+  format: "chase-card" | "chase-checking" | "capitalone-card" | "capitalone-checking";
+  imported: number;
+  duplicates: number;
+  skipped: { reason: string; count: number }[];
+  uncategorized: number;
+}
 export interface Recommendation { severity: "high" | "medium" | "low"; title: string; detail: string }
 
 const TOKEN_KEY = "spendwise_token";
@@ -53,6 +60,8 @@ export const api = {
   addTransaction: (t: { date: string; merchant: string; amount: number; category?: string }) =>
     request<Transaction>("/transactions", { method: "POST", body: JSON.stringify(t) }),
   deleteTransaction: (id: number) => request<void>(`/transactions/${id}`, { method: "DELETE" }),
+  importCsv: (csv: string) =>
+    request<ImportResult>("/transactions/import", { method: "POST", body: csv, headers: { "Content-Type": "text/csv" } }),
 
   budgets: () => request<Budget[]>("/budgets"),
   saveBudget: (b: Budget) => request<Budget>("/budgets", { method: "PUT", body: JSON.stringify(b) }),

@@ -61,6 +61,7 @@ Sign in with the prefilled demo account **demo@example.com / demo1234**.
 | POST | `/api/auth/login` | `{ email, password }` → `{ token, user }` |
 | GET | `/api/auth/me` | |
 | GET/POST | `/api/transactions` | POST without `category` → ML classifier picks one |
+| POST | `/api/transactions/import` | Body: a Chase or Capital One CSV export (`Content-Type: text/csv`). Keeps spending only, skips duplicates. Checking rows use the purchase date from the description; Zelle, Venmo and Fidelity contributions go to `Transfers`, which insights leave out |
 | DELETE | `/api/transactions/:id` | |
 | GET/PUT | `/api/budgets` | |
 | GET | `/api/insights/patterns` \| `forecast?months=3` \| `anomalies` \| `recommendations` | proxied to ML service |
@@ -79,7 +80,7 @@ cd client && npm run typecheck
 
 **Person A: product & full stack (server + client)**
 - [ ] Transactions page with filters, editing, and category correction (store corrections as labelled training data)
-- [ ] CSV / bank-export import endpoint
+- [x] CSV / bank-export import endpoint (Chase and Capital One: `server/src/services/bankCsv.ts`)
 - [ ] Budget editor UI (the `PUT /api/budgets` endpoint already exists)
 - [ ] Migrations tool (e.g. node-pg-migrate) instead of a single `schema.sql`
 - [ ] Refresh tokens / httpOnly cookies, rate limiting on auth
