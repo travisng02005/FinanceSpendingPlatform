@@ -1,0 +1,7 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+numpy>=1.26
+torch>=2.3            # expense classifier (app/models/classifier.py)
+tensorflow>=2.16      # optional: forecasting comparison (app/models/forecaster_tf.py)
+pytest>=8
+httpx>=0.27
