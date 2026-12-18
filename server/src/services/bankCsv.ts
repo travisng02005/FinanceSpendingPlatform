@@ -243,3 +243,19 @@ export function parseBankCsv(text: string): ParseResult {
 
   return { format, rows, skipped: [...skipped].map(([reason, count]) => ({ reason, count })) };
 }
+
+const FORMAT_LABELS: Record<BankFormat, string> = {
+  "chase-card": "Chase card",
+  "chase-checking": "Chase checking",
+  "capitalone-card": "Capital One card",
+  "capitalone-checking": "Capital One checking",
+};
+
+/**
+ * Names the account a file came from, e.g. "Chase checking ••3298". Chase export names start with the
+ * last four digits of the account ("Chase3298_Activity_20261218.csv"); other names add no suffix.
+ */
+export function accountLabel(format: BankFormat, filename = ""): string {
+  const last4 = filename.match(/^[A-Za-z]+(\d{4})_/)?.[1];
+  return last4 ? `${FORMAT_LABELS[format]} ••${last4}` : FORMAT_LABELS[format];
+}

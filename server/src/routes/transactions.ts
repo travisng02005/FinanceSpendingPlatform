@@ -3,16 +3,35 @@ import { z } from "zod";
 import { db } from "../db/index.js";
 import { requireAuth, type AuthedRequest } from "../middleware/auth.js";
 import { callMl } from "../services/mlClient.js";
-import { getUserTransactions } from "../services/transactions.js";
-import { CsvFormatError, parseBankCsv, type ParsedRow } from "../services/bankCsv.js";
+import { getScopedTransactions, getUserTransactions, parseScope, summarize } from "../services/transactions.js";
+import { accountLabel, CsvFormatError, parseBankCsv, type ParsedRow } from "../services/bankCsv.js";
 
 export const transactionsRouter = Router();
 transactionsRouter.use(requireAuth);
 
+// GET / and /summary accept the scope query (?from&to&account&category, see services/transactions.ts).
 transactionsRouter.get("/", async (req: AuthedRequest, res) => {
   const limit = Math.min(Number(req.query.limit ?? 50), 500);
+  // Without a category filter a listing shows everything, Transfers included; analytics leave them out.
+  const rows = await getScopedTransactions(req.userId!, parseScope(req.query), { includeTransfers: true });
+  res.json(rows.slice(0, limit));
+});
+
+transactionsRouter.get("/summary", async (req: AuthedRequest, res) => {
+  const scope = parseScope(req.query);
+  res.json(summarize(await getScopedTransactions(req.userId!, scope), scope));
+});
+
+/** The values the scope filters can take, from all of the user's data. */
+transactionsRouter.get("/facets", async (req: AuthedRequest, res) => {
   const all = await getUserTransactions(req.userId!);
-  res.json(all.slice(0, limit));
+  const distinct = (xs: string[]) => [...new Set(xs)].sort((a, b) => a.localeCompare(b));
+  res.json({
+    accounts: distinct(all.map((t) => t.account)),
+    categories: distinct(all.map((t) => t.category ?? "Uncategorized")),
+    firstDate: all.at(-1)?.date ?? null,
+    lastDate: all[0]?.date ?? null,
+  });
 });
 
 const createSchema = z.object({
@@ -75,6 +94,7 @@ async function categorizeMissing(rows: ParsedRow[]) {
 }
 
 // Body is the raw CSV file (Content-Type: text/csv), as downloaded from Chase or Capital One.
+// ?filename= (the uploaded file's name) lets the account label include the account's last four digits.
 transactionsRouter.post("/import", express.text({ type: ["text/csv", "text/plain"], limit: "5mb" }), async (req: AuthedRequest, res) => {
   if (typeof req.body !== "string" || !req.body.trim()) {
     return res.status(400).json({ error: "Send the CSV file as the request body with Content-Type: text/csv." });
@@ -103,18 +123,20 @@ transactionsRouter.post("/import", express.text({ type: ["text/csv", "text/plain
   });
 
   const predictions = await categorizeMissing(fresh);
+  const account = accountLabel(parsed.format, typeof req.query.filename === "string" ? req.query.filename : "");
 
+  const COLUMNS = 9;
   for (let i = 0; i < fresh.length; i += 200) {
     const chunk = fresh.slice(i, i + 200);
     const params: unknown[] = [];
     const values = chunk.map((r) => {
       const p = predictions.get(r);
-      params.push(req.userId, r.date, r.merchant, r.description, r.amount, r.category ?? p?.category ?? "Uncategorized", p?.category ?? null, p?.confidence ?? null);
-      const placeholders = Array.from({ length: 8 }, (_, k) => `$${params.length - 7 + k}`);
+      params.push(req.userId, r.date, r.merchant, r.description, r.amount, r.category ?? p?.category ?? "Uncategorized", p?.category ?? null, p?.confidence ?? null, account);
+      const placeholders = Array.from({ length: COLUMNS }, (_, k) => `$${params.length - COLUMNS + 1 + k}`);
       return `(${placeholders.join(", ")})`;
     });
     await db().query(
-      `INSERT INTO transactions (user_id, occurred_on, merchant, description, amount, category, predicted_category, category_confidence)
+      `INSERT INTO transactions (user_id, occurred_on, merchant, description, amount, category, predicted_category, category_confidence, account)
        VALUES ${values.join(", ")}`,
       params
     );
@@ -122,6 +144,7 @@ transactionsRouter.post("/import", express.text({ type: ["text/csv", "text/plain
 
   res.status(201).json({
     format: parsed.format,
+    account,
     imported: fresh.length,
     duplicates: parsed.rows.length - fresh.length,
     skipped: parsed.skipped,

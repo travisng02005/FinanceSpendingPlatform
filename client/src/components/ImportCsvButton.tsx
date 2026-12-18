@@ -1,15 +1,8 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { api, type ImportResult } from "../api/client";
 
-const BANK_LABELS: Record<ImportResult["format"], string> = {
-  "chase-card": "Chase credit card",
-  "chase-checking": "Chase checking",
-  "capitalone-card": "Capital One credit card",
-  "capitalone-checking": "Capital One checking",
-};
-
 function summarize(r: ImportResult): string {
-  const parts = [`${BANK_LABELS[r.format]}: imported ${r.imported}`];
+  const parts = [`${r.account}: imported ${r.imported}`];
   if (r.duplicates) parts.push(`${r.duplicates} already imported`);
   for (const s of r.skipped) parts.push(`${s.count} skipped (${s.reason})`);
   if (r.uncategorized) parts.push(`${r.uncategorized} uncategorized (ML service offline?)`);
@@ -30,7 +23,7 @@ export function ImportCsvButton({ onImported }: { onImported: () => void }) {
     const results: { text: string; error: boolean }[] = [];
     for (const file of files) {
       try {
-        results.push({ text: `${file.name}: ${summarize(await api.importCsv(await file.text()))}`, error: false });
+        results.push({ text: `${file.name}: ${summarize(await api.importCsv(await file.text(), file.name))}`, error: false });
       } catch (err) {
         results.push({ text: `${file.name}: ${(err as Error).message}`, error: true });
       }
