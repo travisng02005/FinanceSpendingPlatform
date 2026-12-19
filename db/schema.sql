@@ -28,6 +28,10 @@ CREATE TABLE IF NOT EXISTS transactions (
   created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Which account a transaction came from, e.g. "Chase checking ••3298". NULL for manual entries.
+-- Added after the first release, so it's an ALTER: this file runs on every server start and must stay re-runnable.
+ALTER TABLE transactions ADD COLUMN IF NOT EXISTS account TEXT;
+
 CREATE INDEX IF NOT EXISTS idx_transactions_user_date ON transactions (user_id, occurred_on);
 
 CREATE TABLE IF NOT EXISTS budgets (
@@ -40,5 +44,5 @@ CREATE TABLE IF NOT EXISTS budgets (
 
 INSERT INTO categories (name) VALUES
   ('Groceries'), ('Dining'), ('Transport'), ('Housing'), ('Utilities'),
-  ('Entertainment'), ('Shopping'), ('Health'), ('Travel'), ('Subscriptions')
+  ('Entertainment'), ('Shopping'), ('Health'), ('Travel'), ('Subscriptions'), ('Transfers')
 ON CONFLICT (name) DO NOTHING;

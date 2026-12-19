@@ -21,7 +21,9 @@ let pool: Queryable;
 export async function initDb(): Promise<void> {
   if (config.databaseUrl) {
     pool = new pg.Pool({ connectionString: config.databaseUrl });
-    await pool.query("SELECT 1");
+    // Docker only runs schema.sql when the volume is first created; re-applying it (it is idempotent)
+    // brings older databases up to date with columns added since.
+    await pool.query(fs.readFileSync(schemaPath, "utf8"));
     console.log("[db] connected to PostgreSQL");
     return;
   }

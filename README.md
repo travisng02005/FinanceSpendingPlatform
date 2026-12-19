@@ -60,12 +60,19 @@ Sign in with the prefilled demo account **demo@example.com / demo1234**.
 | POST | `/api/auth/register` | `{ name, email, password }` |
 | POST | `/api/auth/login` | `{ email, password }` → `{ token, user }` |
 | GET | `/api/auth/me` | |
-| GET/POST | `/api/transactions` | POST without `category` → ML classifier picks one |
+| GET/POST | `/api/transactions` | GET takes the scope params below. POST without `category` → ML classifier picks one |
+| GET | `/api/transactions/summary` | Total, count, average per month and per-category totals for a scope |
+| GET | `/api/transactions/facets` | Accounts, categories and date span across all of the user's data (filter options) |
+| POST | `/api/transactions/import?filename=` | Body: a Chase or Capital One CSV export (`Content-Type: text/csv`). Keeps spending only, skips duplicates, labels rows with their account (e.g. "Chase checking ••3298", digits from the file name). Checking rows use the purchase date from the description; Zelle, Venmo and Fidelity contributions go to `Transfers` |
 | DELETE | `/api/transactions/:id` | |
 | GET/PUT | `/api/budgets` | |
-| GET | `/api/insights/patterns` \| `forecast?months=3` \| `anomalies` \| `recommendations` | proxied to ML service |
+| GET | `/api/insights/patterns` \| `forecast?months=3` \| `anomalies` \| `recommendations` | proxied to ML service; take the scope params (forecast ignores `from`/`to` to keep full history) |
 
 All routes except register/login need `Authorization: Bearer <token>`.
+
+**Scope params** (`server/src/services/transactions.ts`): `from=YYYY-MM-DD`, `to=YYYY-MM-DD`, `account=` and `category=`,
+each repeatable. Missing means no limit, except categories: without a `category` param, insights and summaries leave out
+`Transfers` (listings include it). An empty `category=` matches nothing.
 
 ## Tests & checks
 
@@ -79,7 +86,7 @@ cd client && npm run typecheck
 
 **Person A: product & full stack (server + client)**
 - [ ] Transactions page with filters, editing, and category correction (store corrections as labelled training data)
-- [ ] CSV / bank-export import endpoint
+- [x] CSV / bank-export import endpoint (Chase and Capital One: `server/src/services/bankCsv.ts`)
 - [ ] Budget editor UI (the `PUT /api/budgets` endpoint already exists)
 - [ ] Migrations tool (e.g. node-pg-migrate) instead of a single `schema.sql`
 - [ ] Refresh tokens / httpOnly cookies, rate limiting on auth

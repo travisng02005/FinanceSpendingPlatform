@@ -29,13 +29,14 @@ export function TransactionTable({ items, onAdd, onDelete }: {
       <p className="muted small">Category is assigned automatically by the PyTorch classifier.</p>
       <div className="table-wrap">
         <table>
-          <thead><tr><th>Date</th><th>Merchant</th><th>Category</th><th className="num">Amount</th><th /></tr></thead>
+          <thead><tr><th>Date</th><th>Merchant</th><th>Category</th><th>Account</th><th className="num">Amount</th><th /></tr></thead>
           <tbody>
             {items.map((t) => (
               <tr key={t.id}>
                 <td className="tabular">{t.date}</td>
                 <td>{t.merchant}</td>
                 <td><span className="pill">{t.category ?? "—"}</span></td>
+                <td className="muted">{t.account}</td>
                 <td className="num tabular">{money(t.amount, 2)}</td>
                 <td><button className="btn icon" onClick={() => onDelete(t.id)} aria-label={`Delete ${t.merchant}`}>×</button></td>
               </tr>
